@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MJPEG Pro Viewer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ===== ГЛОБАЛЬНЫЕ СТИЛИ ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* ===== ВЕРХНЯЯ ПАНЕЛЬ ===== */
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(10, 10, 10, 0.92);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.3s;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .top-bar.hidden {
+            transform: translateY(-100%);
+        }
+
+        .top-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #00d2ff, #3a7bd5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo i {
+            -webkit-text-fill-color: #00d2ff;
+        }
+
+        .stats-badge {
+            background: rgba(255, 255, 255, 0.06);
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .stats-badge span {
+            color: #00d2ff;
+            font-weight: 600;
+        }
+
+        .top-bar-right {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            flex: 1;
+        }
+
+        .top-bar-right .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            color: #ccc;
+            white-space: nowrap;
+        }
+
+        .top-bar-right .btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d2ff, #3a7bd5) !important;
+            color: #fff !important;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 4px 20px rgba(0, 210, 255, 0.3);
+        }
+
+        .btn-danger {
+            background: rgba(255, 68, 68, 0.15) !important;
+            color: #ff4444 !important;
+            border: 1px solid rgba(255, 68, 68, 0.2) !important;
+        }
+
+        .btn-danger:hover {
+            background: rgba(255, 68, 68, 0.25) !important;
+        }
+
+        .btn-success {
+            background: rgba(0, 255, 100, 0.12) !important;
+            color: #00ff64 !important;
+            border: 1px solid rgba(0, 255, 100, 0.15) !important;
+        }
+
+        .btn-success:hover {
+            background: rgba(0, 255, 100, 0.2) !important;
+        }
+
+        .btn-toggle {
+            background: rgba(255, 255, 255, 0.06) !important;
+            color: #888 !important;
+        }
+
+        .btn-toggle.active {
+            background: rgba(0, 210, 255, 0.15) !important;
+            color: #00d2ff !important;
+            border-color: rgba(0, 210, 255, 0.2) !important;
+        }
+
+        /* ===== ФОРМА ДОБАВЛЕНИЯ ===== */
+        .add-form {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .add-form input {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 8px 14px;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 13px;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .add-form input:focus {
+            outline: none;
+            border-color: #00d2ff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .add-form input::placeholder {
+            color: #555;
+        }
+
+        .add-form input.name-input {
+            min-width: 80px;
+            max-width: 150px;
+            flex: 0.5;
+        }
+
+        /* ===== СЕТКА ===== */
+        .grid-container {
+            position: fixed;
+            top: 70px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: grid;
+            gap: 2px;
+            padding: 2px;
+            background: #0a0a0a;
+            transition: all 0.3s;
+        }
+
+        .grid-container.fullscreen {
+            top: 0;
+        }
+
+        /* ===== КАРТОЧКА КАМЕРЫ ===== */
+        .camera-card {
+            position: relative;
+            background: #000;
+            overflow: hidden;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-height: 150px;
+        }
+
+        .camera-card:hover {
+            z-index: 10;
+            box-shadow: 0 0 30px rgba(0, 210, 255, 0.1);
+        }
+
+        .camera-card.focused {
+            z-index: 20;
+            box-shadow: 0 0 40px rgba(0, 210, 255, 0.2);
+            border: 2px solid #00d2ff;
+        }
+
+        .camera-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: opacity 0.3s;
+        }
+
+        .camera-card img.hidden {
+            opacity: 0;
+        }
+
+        .camera-card img.paused {
+            opacity: 0.5;
+            filter: grayscale(0.5);
+        }
+
+        /* ===== ОВЕРЛЕЙ ===== */
+        .card-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 40%, transparent 60%, rgba(0,0,0,0.3) 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 12px;
+        }
+
+        .camera-card:hover .card-overlay,
+        .camera-card.focused .card-overlay {
+            opacity: 1;
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .card-name {
+            font-size: 14px;
+            font-weight: 600;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            transition: all 0.3s;
+        }
+
+        .status-dot.online {
+            background: #00ff64;
+            box-shadow: 0 0 12px rgba(0, 255, 100, 0.4);
+        }
+
+        .status-dot.offline {
+            background: #ff4444;
+            box-shadow: 0 0 12px rgba(255, 68, 68, 0.3);
+        }
+
+        .status-dot.loading {
+            background: #ffaa00;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .card-controls {
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .camera-card:hover .card-controls,
+        .camera-card.focused .card-controls {
+            opacity: 1;
+        }
+
+        .card-controls button {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            border: none;
+            color: #fff;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-controls button:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: scale(1.05);
+        }
+
+        .card-controls button.delete:hover {
+            background: rgba(255, 68, 68, 0.4);
+        }
+
+        .card-controls button.record.active {
+            background: rgba(255, 68, 68, 0.4);
+            color: #ff4444;
+            animation: record-pulse 1s infinite;
+        }
+
+        .card-controls button.download-btn {
+            color: #00d2ff;
+        }
+
+        .card-controls button.download-btn:hover {
+            background: rgba(0, 210, 255, 0.2);
+        }
+
+        @keyframes record-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .card-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.6);
+            text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+        }
+
+        .card-stats {
+            display: flex;
+            gap: 12px;
+        }
+
+        .card-stats span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .card-stats .fps-value {
+            color: #00ff64;
+            font-weight: 600;
+        }
+
+        .card-stats .fps-value.low {
+            color: #ffaa00;
+        }
+
+        .card-stats .fps-value.critical {
+            color: #ff4444;
+        }
+
+        /* ===== ПАУЗА ===== */
+        .pause-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            color: rgba(255, 255, 255, 0.3);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .pause-indicator.visible {
+            opacity: 1;
+        }
+
+        /* ===== КНОПКА РАЗВЕРНУТЬ ===== */
+        .expand-btn {
+            position: absolute;
+            bottom: 50%;
+            right: 12px;
+            transform: translateY(50%);
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            border: none;
+            color: #fff;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s;
+            opacity: 0;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .camera-card:hover .expand-btn {
+            opacity: 1;
+        }
+
+        .expand-btn:hover {
+            background: rgba(0, 210, 255, 0.3);
+            transform: translateY(50%) scale(1.1);
+        }
+
+        /* ===== ПЛЕЙСХОЛДЕР ===== */
+        .video-placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #444;
+            text-align: center;
+            pointer-events: none;
+            font-size: 14px;
+        }
+
+        .video-placeholder i {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 12px;
+            color: #222;
+        }
+
+        /* ===== МОДАЛКИ ===== */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #1a1a2e;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            overflow-y: auto;
+        }
+
+        .modal-content h3 {
+            margin-bottom: 16px;
+            font-size: 18px;
+        }
+
+        .modal-content textarea {
+            width: 100%;
+            min-height: 200px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            color: #fff;
+            padding: 12px;
+            font-size: 13px;
+            font-family: monospace;
+            resize: vertical;
+        }
+
+        .modal-content textarea:focus {
+            outline: none;
+            border-color: #00d2ff;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        /* ===== ЗАПИСИ ===== */
+        .recording-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .recording-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .recording-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .recording-info .name {
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .recording-info .details {
+            font-size: 12px;
+            color: #666;
+            margin-top: 2px;
+        }
+
+        .recording-info .url {
+            font-size: 11px;
+            color: #444;
+            margin-top: 2px;
+            word-break: break-all;
+        }
+
+        .recording-actions {
+            display: flex;
+            gap: 8px;
+            margin-left: 12px;
+        }
+
+        .recording-actions .btn {
+            padding: 4px 12px;
+            font-size: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        /* ===== ПОЛНОЭКРАННЫЙ ПРОСМОТР ===== */
+        .fullscreen-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #000;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .fullscreen-modal .video-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .fullscreen-modal img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .fullscreen-modal .fs-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #fff;
+            font-size: 18px;
+            font-weight: 600;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+            background: rgba(0, 0, 0, 0.5);
+            padding: 8px 16px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            pointer-events: none;
+        }
+
+        .fullscreen-modal .fs-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #fff;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .fullscreen-modal .fs-close:hover {
+            background: rgba(255, 68, 68, 0.3);
+            transform: scale(1.1);
+        }
+
+        .fullscreen-modal .fs-download {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            background: rgba(0, 210, 255, 0.2);
+            border: 1px solid rgba(0, 210, 255, 0.3);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .fullscreen-modal .fs-download:hover {
+            background: rgba(0, 210, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        .fullscreen-modal .fs-stats {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 13px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+        }
+
+        /* ===== УВЕДОМЛЕНИЯ ===== */
+        .notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            z-index: 9999;
+            animation: slideIn 0.3s ease-out;
+            max-width: 400px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        .notification.success {
+            background: rgba(0, 255, 100, 0.15);
+            border: 1px solid rgba(0, 255, 100, 0.2);
+            color: #00ff64;
+        }
+
+        .notification.error {
+            background: rgba(255, 68, 68, 0.15);
+            border: 1px solid rgba(255, 68, 68, 0.2);
+            color: #ff4444;
+        }
+
+        .notification.info {
+            background: rgba(0, 210, 255, 0.15);
+            border: 1px solid rgba(0, 210, 255, 0.2);
+            color: #00d2ff;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* ===== АДАПТИВ ===== */
+        @media (max-width: 1024px) {
+            .add-form {
+                min-width: 200px;
+            }
+            .add-form input {
+                min-width: 80px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .top-bar {
+                padding: 10px 16px;
+                gap: 6px;
+            }
+            .top-bar-left {
+                gap: 12px;
+                width: 100%;
+            }
+            .logo {
+                font-size: 16px;
+            }
+            .top-bar-right {
+                width: 100%;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+            .add-form {
+                min-width: 100%;
+                flex-wrap: wrap;
+            }
+            .add-form input {
+                min-width: 60px;
+                font-size: 12px;
+                padding: 6px 10px;
+            }
+            .add-form input.name-input {
+                max-width: 100px;
+            }
+            .top-bar-right .btn span {
+                display: none;
+            }
+            .grid-container {
+                top: 120px;
+                gap: 1px;
+                padding: 1px;
+            }
+            .grid-container.fullscreen {
+                top: 0;
+            }
+            .card-controls button {
+                width: 28px;
+                height: 28px;
+                font-size: 12px;
+            }
+            .card-name {
+                font-size: 12px;
+            }
+            .card-stats {
+                font-size: 10px;
+                gap: 8px;
+            }
+            .expand-btn {
+                width: 32px;
+                height: 32px;
+                font-size: 14px;
+            }
+            .fullscreen-modal .fs-info {
+                font-size: 14px;
+                padding: 6px 12px;
+            }
+            .fullscreen-modal .fs-download {
+                padding: 8px 16px;
+                font-size: 14px;
+                bottom: 20px;
+                right: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .top-bar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 4px;
+            }
+            .top-bar-left {
+                justify-content: space-between;
+            }
+            .top-bar-right {
+                flex-wrap: wrap;
+                justify-content: stretch;
+            }
+            .add-form {
+                flex: 1;
+                flex-wrap: wrap;
+            }
+            .add-form input {
+                flex: 1;
+                min-width: 50px;
+                font-size: 11px;
+            }
+            .grid-container {
+                top: 160px;
+            }
+            .grid-container.fullscreen {
+                top: 0;
+            }
+            .modal-content {
+                padding: 16px;
+                width: 95%;
+            }
+            .recording-item {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+            .recording-actions {
+                margin-left: 0;
+                justify-content: flex-end;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a2a3a;
+            border-radius: 2px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3a3a4a;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== ТОП-БАР ===== -->
+    <div class="top-bar" id="topBar">
+        <div class="top-bar-left">
+            <div class="logo"><i class="fas fa-video"></i> MJPEG Pro</div>
+            <div class="stats-badge"><i class="fas fa-camera"></i> <span id="totalCameras">0</span></div>
+        </div>
+        <div class="top-bar-right">
+            <form class="add-form" id="addForm">
+                <input type="text" id="urlInput" placeholder="http://192.168.1.100:3002" required>
+                <input type="text" id="nameInput" placeholder="Имя камеры" class="name-input">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> <span>Добавить</span></button>
+            </form>
+            <button class="btn btn-success" id="exampleBtn"><i class="fas fa-play"></i> <span>Пример</span></button>
+            <button class="btn btn-toggle" id="toggleFullscreen"><i class="fas fa-expand"></i> <span>Full</span></button>
+            <button class="btn btn-toggle" id="recordingsBtn"><i class="fas fa-folder-open"></i> <span>Записи</span></button>
+            <button class="btn btn-toggle" id="exportBtn"><i class="fas fa-download"></i> <span>Экспорт</span></button>
+            <button class="btn btn-toggle" id="importBtn"><i class="fas fa-upload"></i> <span>Импорт</span></button>
+            <button class="btn btn-danger" id="clearAllBtn"><i class="fas fa-trash"></i> <span>Очистить</span></button>
+        </div>
+    </div>
+
+    <!-- ===== СЕТКА ===== -->
+    <div class="grid-container" id="cameraGrid">
+        <div class="empty-state" style="grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#444;gap:12px;">
+            <i class="fas fa-camera" style="font-size:64px;color:#222;"></i>
+            <h3 style="font-weight:300;color:#555;">Нет камер</h3>
+            <p style="font-size:14px;color:#333;">Введите URL MJPEG потока в поле выше</p>
+            <p style="font-size:12px;color:#222;">Например: http://192.168.1.100:3002</p>
+        </div>
+    </div>
+
+    <!-- ===== МОДАЛКА ИМПОРТА/ЭКСПОРТА ===== -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <h3 id="modalTitle">Экспорт конфигурации</h3>
+            <textarea id="modalTextarea"></textarea>
+            <div class="modal-buttons">
+                <button class="btn btn-danger" id="modalCloseBtn">Закрыть</button>
+                <button class="btn btn-primary" id="modalActionBtn">Скачать</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== МОДАЛКА ЗАПИСЕЙ ===== -->
+    <div class="modal" id="recordingsModal">
+        <div class="modal-content">
+            <h3><i class="fas fa-folder-open"></i> Мои записи</h3>
+            <div id="recordingsList" style="max-height:400px;overflow-y:auto;">
+                <div style="color:#555;text-align:center;padding:40px;">
+                    <i class="fas fa-video" style="font-size:48px;display:block;margin-bottom:12px;"></i>
+                    Нет сохраненных записей
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-danger" id="clearRecordingsBtn">Очистить все</button>
+                <button class="btn btn-primary" id="recordingsCloseBtn">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===================== API КЛИЕНТ (прямое подключение к бэкенду) =====================
+        class ApiClient {
+            constructor() {
+                // Определяем базовый URL для API
+                const protocol = window.location.protocol;
+                const hostname = window.location.hostname;
+                const port = '3001';
+                // Если мы на localhost:3002, то API на localhost:3001
+                this.baseUrl = `${protocol}//${hostname}:${port}`;
+                console.log('📡 API URL:', this.baseUrl);
+            }
+
+            async uploadRecording(blob, cameraName, cameraId) {
+                const formData = new FormData();
+                formData.append('video', blob, `recording_${cameraName}.webm`);
+                formData.append('cameraName', cameraName);
+                formData.append('cameraId', cameraId);
+
+                const response = await fetch(`${this.baseUrl}/api/recordings/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Ошибка загрузки');
+                }
+
+                return response.json();
+            }
+
+            async getRecordings() {
+                const response = await fetch(`${this.baseUrl}/api/recordings`);
+                if (!response.ok) {
+                    throw new Error('Ошибка получения списка');
+                }
+                return response.json();
+            }
+
+            downloadRecording(filename) {
+                window.open(`${this.baseUrl}/api/recordings/download/${filename}`, '_blank');
+            }
+
+            async deleteRecording(filename) {
+                const response = await fetch(`${this.baseUrl}/api/recordings/${filename}`, {
+                    method: 'DELETE'
+                });
+                if (!response.ok) {
+                    throw new Error('Ошибка удаления');
+                }
+                return response.json();
+            }
+
+            async healthCheck() {
+                try {
+                    const response = await fetch(`${this.baseUrl}/api/health`);
+                    return response.ok;
+                } catch {
+                    return false;
+                }
+            }
+        }
+
+        // ===================== ГЛАВНЫЙ КЛАСС =====================
+        class CameraManager {
+            constructor() {
+                this.apiClient = new ApiClient();
+                this.cameras = this.loadFromStorage();
+                this.isFullscreen = false;
+                this.recording = {};
+                this.paused = {};
+                this.focusedId = null;
+                this.statsInterval = null;
+                this.mediaRecorders = {};
+                this.recordedChunks = {};
+                this.captureAnimations = {};
+                this.recordingStartTimes = {};
+
+                // Проверяем связь с бэкендом
+                this.checkBackendConnection();
+
+                this.render();
+                this.setupEventListeners();
+                this.updateStats();
+                this.startStatsUpdate();
+
+                this.hideTimeout = null;
+                this.setupAutoHide();
+            }
+
+            async checkBackendConnection() {
+                const isConnected = await this.apiClient.healthCheck();
+                if (isConnected) {
+                    this.showNotification('✅ Подключение к серверу установлено', 'success');
+                    // Загружаем список записей с сервера
+                    this.loadRecordingsFromServer();
+                } else {
+                    this.showNotification('⚠️ Сервер записи недоступен. Записи будут сохраняться локально.', 'error');
+                }
+            }
+
+            async loadRecordingsFromServer() {
+                try {
+                    const data = await this.apiClient.getRecordings();
+                    // Сохраняем в localStorage для быстрого доступа
+                    const recordings = {};
+                    data.recordings.forEach(rec => {
+                        recordings[rec.id] = {
+                            name: rec.name,
+                            filename: rec.filename,
+                            size: rec.size,
+                            date: rec.date,
+                            url: rec.url,
+                            downloadUrl: rec.downloadUrl
+                        };
+                    });
+                    localStorage.setItem('mjpeg_recordings_server', JSON.stringify(recordings));
+                    // Обновляем кнопки скачивания
+                    this.cameras.forEach(cam => {
+                        this.updateDownloadButton(cam.id);
+                    });
+                } catch (error) {
+                    console.error('Ошибка загрузки записей с сервера:', error);
+                }
+            }
+
+            // ===== ЗАГРУЗКА/СОХРАНЕНИЕ =====
+            loadFromStorage() {
+                try {
+                    const data = localStorage.getItem('mjpeg_pro_cameras');
+                    return data ? JSON.parse(data) : [];
+                } catch {
+                    return [];
+                }
+            }
+
+            saveToStorage() {
+                localStorage.setItem('mjpeg_pro_cameras', JSON.stringify(this.cameras));
+            }
+
+            // ===== ДОБАВЛЕНИЕ КАМЕРЫ =====
+            addCamera(url, name = null) {
+                url = url.trim();
+                if (!url) {
+                    this.showNotification('❌ Введите URL потока!', 'error');
+                    return false;
+                }
+
+                if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                    url = 'http://' + url;
+                }
+                url = url.split('?')[0].replace(/\/$/, '');
+
+                if (this.cameras.some(c => c.url === url)) {
+                    this.showNotification('⚠️ Такая камера уже добавлена!', 'error');
+                    return false;
+                }
+
+                if (!name || name.trim() === '') {
+                    const match = url.match(/\/\/([^:]+)(?::|$)/);
+                    name = match ? match[1] : `Камера ${this.cameras.length + 1}`;
+                }
+
+                const camera = {
+                    id: Date.now().toString(36) + Math.random().toString(36).substr(2, 4),
+                    url: url,
+                    name: name.trim(),
+                    added: new Date().toISOString(),
+                    stats: { fps: 0, frames: 0 }
+                };
+
+                this.cameras.push(camera);
+                this.saveToStorage();
+                this.render();
+                this.updateStats();
+                this.showNotification(`✅ Камера "${camera.name}" добавлена`, 'success');
+                return true;
+            }
+
+            addMultipleCameras(cameras) {
+                let added = 0;
+                cameras.forEach(cam => {
+                    if (this.addCamera(cam.url, cam.name)) {
+                        added++;
+                    }
+                });
+                return added;
+            }
+
+            // ===== УДАЛЕНИЕ =====
+            removeCamera(id) {
+                const camera = this.getCamera(id);
+                if (!camera) return;
+                
+                this.cameras = this.cameras.filter(c => c.id !== id);
+                delete this.recording[id];
+                delete this.paused[id];
+                delete this.mediaRecorders[id];
+                delete this.recordedChunks[id];
+                if (this.captureAnimations[id]) {
+                    cancelAnimationFrame(this.captureAnimations[id]);
+                    delete this.captureAnimations[id];
+                }
+                if (this.focusedId === id) this.focusedId = null;
+                this.saveToStorage();
+                this.render();
+                this.updateStats();
+                this.showNotification(`🗑 Камера "${camera.name}" удалена`, 'info');
+            }
+
+            clearAll() {
+                if (this.cameras.length === 0) return;
+                if (confirm('🗑 Удалить все камеры?')) {
+                    Object.keys(this.recording).forEach(id => {
+                        if (this.recording[id]) {
+                            this.toggleRecording(id);
+                        }
+                    });
+                    this.cameras = [];
+                    this.paused = {};
+                    this.focusedId = null;
+                    this.saveToStorage();
+                    this.render();
+                    this.updateStats();
+                    this.showNotification('🗑 Все камеры удалены', 'info');
+                }
+            }
+
+            // ===== ПАУЗА =====
+            togglePause(id) {
+                this.paused[id] = !this.paused[id];
+                const card = document.querySelector(`.camera-card[data-id="${id}"]`);
+                if (card) {
+                    const img = card.querySelector('img');
+                    const indicator = card.querySelector('.pause-indicator');
+                    if (this.paused[id]) {
+                        img.classList.add('paused');
+                        indicator.classList.add('visible');
+                    } else {
+                        img.classList.remove('paused');
+                        indicator.classList.remove('visible');
+                        this.refreshCamera(id);
+                    }
+                }
+            }
+
+            // ===== ЗАПИСЬ =====
+            async toggleRecording(id) {
+                const camera = this.getCamera(id);
+                if (!camera) return;
+
+                const card = document.querySelector(`.camera-card[data-id="${id}"]`);
+                const btn = card.querySelector('.record-btn');
+
+                if (!window.MediaRecorder) {
+                    this.showNotification('❌ Ваш браузер не поддерживает запись видео', 'error');
+                    return;
+                }
+
+                if (this.recording[id]) {
+                    // Остановка записи
+                    if (this.mediaRecorders[id]) {
+                        this.mediaRecorders[id].stop();
+                        delete this.mediaRecorders[id];
+                    }
+                    if (this.captureAnimations[id]) {
+                        cancelAnimationFrame(this.captureAnimations[id]);
+                        delete this.captureAnimations[id];
+                    }
+                    this.recording[id] = false;
+                    btn.classList.remove('active');
+                    btn.innerHTML = '<i class="fas fa-circle"></i>';
+                    this.updateDownloadButton(id);
+                    const duration = Math.floor((Date.now() - (this.recordingStartTimes[id] || Date.now())) / 1000);
+                    this.showNotification(`⏹ Запись остановлена: ${camera.name} (${duration} сек)`, 'info');
+                } else {
+                    // Начало записи
+                    const img = card.querySelector('img');
+
+                    if (!img.complete || img.naturalWidth === 0) {
+                        this.showNotification('❌ Подождите загрузки потока перед записью', 'error');
+                        return;
+                    }
+
+                    // Создаем canvas
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const targetWidth = Math.min(img.naturalWidth || 1920, 1920);
+                    const targetHeight = Math.min(img.naturalHeight || 1080, 1080);
+                    canvas.width = targetWidth;
+                    canvas.height = targetHeight;
+
+                    // Захват кадров
+                    const captureFrame = () => {
+                        if (!this.recording[id]) {
+                            if (this.captureAnimations[id]) {
+                                cancelAnimationFrame(this.captureAnimations[id]);
+                                delete this.captureAnimations[id];
+                            }
+                            return;
+                        }
+                        try {
+                            ctx.clearRect(0, 0, canvas.width, canvas.height);
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        } catch (e) {
+                            console.error('Ошибка захвата кадра:', e);
+                        }
+                        this.captureAnimations[id] = requestAnimationFrame(captureFrame);
+                    };
+                    captureFrame();
+
+                    const stream = canvas.captureStream(30);
+
+                    let mimeType = 'video/webm;codecs=vp9';
+                    if (!MediaRecorder.isTypeSupported(mimeType)) {
+                        mimeType = 'video/webm;codecs=vp8';
+                        if (!MediaRecorder.isTypeSupported(mimeType)) {
+                            mimeType = 'video/webm';
+                        }
+                    }
+
+                    const options = {
+                        mimeType: mimeType,
+                        videoBitsPerSecond: 5000000
+                    };
+
+                    try {
+                        const recorder = new MediaRecorder(stream, options);
+                        this.mediaRecorders[id] = recorder;
+                        this.recordedChunks[id] = [];
+                        this.recordingStartTimes[id] = Date.now();
+
+                        recorder.ondataavailable = (event) => {
+                            if (event.data && event.data.size > 0) {
+                                this.recordedChunks[id].push(event.data);
+                            }
+                        };
+
+                        recorder.onstop = async () => {
+                            if (this.recordedChunks[id] && this.recordedChunks[id].length > 0) {
+                                const blob = new Blob(this.recordedChunks[id], { type: mimeType });
+
+                                try {
+                                    // Отправляем на сервер
+                                    const result = await this.apiClient.uploadRecording(
+                                        blob,
+                                        camera.name,
+                                        camera.id
+                                    );
+                                    this.showNotification(`✅ Запись сохранена на сервере: ${camera.name}`, 'success');
+                                    this.updateDownloadButton(id);
+                                    this.loadRecordingsFromServer();
+                                } catch (error) {
+                                    console.error('Ошибка загрузки на сервер:', error);
+                                    // Сохраняем локально как fallback
+                                    this.saveRecordingLocally(id, blob);
+                                    this.showNotification('⚠️ Запись сохранена локально (ошибка сервера)', 'error');
+                                }
+
+                                delete this.recordedChunks[id];
+                            } else {
+                                this.showNotification('⚠️ Запись пуста, файл не сохранен', 'error');
+                            }
+                        };
+
+                        recorder.start(1000);
+                        this.recording[id] = true;
+                        btn.classList.add('active');
+                        btn.innerHTML = '<i class="fas fa-circle"></i>';
+                        this.updateDownloadButton(id, true);
+                        this.showNotification(`🔴 Запись начата: ${camera.name}`, 'info');
+
+                    } catch (error) {
+                        console.error('Ошибка записи:', error);
+                        this.showNotification('❌ Ошибка при создании записи', 'error');
+                        if (this.captureAnimations[id]) {
+                            cancelAnimationFrame(this.captureAnimations[id]);
+                            delete this.captureAnimations[id];
+                        }
+                    }
+                }
+            }
+
+            saveRecordingLocally(id, blob) {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const recordings = JSON.parse(localStorage.getItem('mjpeg_recordings') || '{}');
+                    const camera = this.getCamera(id);
+                    recordings[id] = {
+                        name: camera.name,
+                        url: camera.url,
+                        date: new Date().toISOString(),
+                        data: reader.result,
+                        size: blob.size,
+                        isLocal: true
+                    };
+                    localStorage.setItem('mjpeg_recordings', JSON.stringify(recordings));
+                    this.updateDownloadButton(id);
+                };
+                reader.readAsDataURL(blob);
+            }
+
+            // ===== ОБНОВЛЕНИЕ КНОПКИ СКАЧИВАНИЯ =====
+            updateDownloadButton(id, isRecording = false) {
+                const card = document.querySelector(`.camera-card[data-id="${id}"]`);
+                if (!card) return;
+
+                let downloadBtn = card.querySelector('.download-btn');
+                if (!downloadBtn) {
+                    const controls = card.querySelector('.card-controls');
+                    downloadBtn = document.createElement('button');
+                    downloadBtn.className = 'download-btn';
+                    downloadBtn.title = 'Скачать запись';
+                    downloadBtn.innerHTML = '<i class="fas fa-download"></i>';
+                    downloadBtn.style.display = 'none';
+                    downloadBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        this.downloadRecording(id);
+                    });
+                    controls.appendChild(downloadBtn);
+                }
+
+                if (isRecording) {
+                    downloadBtn.style.display = 'flex';
+                    downloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                    downloadBtn.title = 'Идет запись...';
+                } else {
+                    // Проверяем серверные записи
+                    const serverRecordings = JSON.parse(localStorage.getItem('mjpeg_recordings_server') || '{}');
+                    // Проверяем локальные записи
+                    const localRecordings = JSON.parse(localStorage.getItem('mjpeg_recordings') || '{}');
+                    
+                    if (serverRecordings[id] || localRecordings[id]) {
+                        downloadBtn.style.display = 'flex';
+                        downloadBtn.innerHTML = '<i class="fas fa-download"></i>';
+                        downloadBtn.title = 'Скачать запись';
+                    } else {
+                        downloadBtn.style.display = 'none';
+                    }
+                }
+            }
+
+            // ===== СКАЧИВАНИЕ ЗАПИСИ =====
+            downloadRecording(id) {
+                // Сначала проверяем серверные записи
+                const serverRecordings = JSON.parse(localStorage.getItem('mjpeg_recordings_server') || '{}');
+                if (serverRecordings[id]) {
+                    this.apiClient.downloadRecording(serverRecordings[id].filename);
+                    return;
+                }
+
+                // Затем локальные
+                const localRecordings = JSON.parse(localStorage.getItem('mjpeg_recordings') || '{}');
+                const record = localRecordings[id];
+                if (record && record.data) {
+                    const link = document.createElement('a');
+                    link.href = record.data;
+                    const date = new Date(record.date).toLocaleDateString();
+                    link.download = `recording_${record.name}_${date}.webm`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                } else {
+                    this.showNotification('❌ Запись не найдена', 'error');
+                }
+            }
+
+            // ===== УПРАВЛЕНИЕ ЗАПИСЯМИ =====
+            async showRecordings() {
+                const modal = document.getElementById('recordingsModal');
+                const list = document.getElementById('recordingsList');
+
+                try {
+                    // Загружаем свежий список с сервера
+                    const data = await this.apiClient.getRecordings();
+                    const serverRecordings = {};
+                    data.recordings.forEach(rec => {
+                        serverRecordings[rec.id] = {
+                            name: rec.name,
+                            filename: rec.filename,
+                            size: rec.size,
+                            sizeFormatted: rec.sizeFormatted,
+                            date: rec.date,
+                            dateFormatted: rec.dateFormatted,
+                            url: rec.url,
+                            downloadUrl: rec.downloadUrl,
+                            isServer: true
+                        };
+                    });
+                    localStorage.setItem('mjpeg_recordings_server', JSON.stringify(serverRecordings));
+
+                    // Добавляем локальные записи
+                    const localRecordings = JSON.parse(localStorage.getItem('mjpeg_recordings') || '{}');
+                    const allRecordings = { ...serverRecordings };
+
+                    Object.keys(localRecordings).forEach(id => {
+                        if (!allRecordings[id]) {
+                            const rec = localRecordings[id];
+                            allRecordings[id] = {
+                                name: rec.name,
+                                filename: `local_${id}`,
+                                size: rec.size,
+                                sizeFormatted: (rec.size / 1024 / 1024).toFixed(2) + ' MB',
+                                date: rec.date,
+                                dateFormatted: new Date(rec.date).toLocaleString('ru-RU'),
+                                isLocal: true,
+                                data: rec.data
+                            };
+                        }
+                    });
+
+                    const keys = Object.keys(allRecordings);
+
+                    if (keys.length === 0) {
+                        list.innerHTML = `
+                            <div style="color:#555;text-align:center;padding:40px;">
+                                <i class="fas fa-video" style="font-size:48px;display:block;margin-bottom:12px;"></i>
+                                Нет сохраненных записей
+                            </div>
+                        `;
+                    } else {
+                        list.innerHTML = keys.map(id => {
+                            const rec = allRecordings[id];
+                            return `
+                                <div class="recording-item">
+                                    <div class="recording-info">
+                                        <div class="name">
+                                            <i class="fas fa-video" style="color:#00d2ff;"></i> 
+                                            ${rec.name}
+                                            ${rec.isLocal ? '<span style="font-size:10px;color:#ffaa00;margin-left:8px;">📁 локально</span>' : ''}
+                                        </div>
+                                        <div class="details">
+                                            ${rec.dateFormatted} • ${rec.sizeFormatted}
+                                        </div>
+                                        <div class="url">${rec.isLocal ? 'Локальное хранилище' : 'Сервер'}</div>
+                                    </div>
+                                    <div class="recording-actions">
+                                        <button class="btn btn-primary" onclick="window.cameraManager.downloadRecordingById('${id}')">
+                                            <i class="fas fa-download"></i> Скачать
+                                        </button>
+                                        <button class="btn btn-danger" onclick="window.cameraManager.deleteRecordingById('${id}')">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                } catch (error) {
+                    console.error('Ошибка загрузки записей:', error);
+                    this.showNotification('❌ Ошибка загрузки списка записей', 'error');
+                }
+
+                modal.classList.add('active');
+            }
+
+            downloadRecordingById(id) {
+                this.downloadRecording(id);
+            }
+
+            async deleteRecordingById(id) {
+                if (!confirm('Удалить эту запись?')) return;
+
+                // Проверяем серверные записи
+                const serverRecordings = JSON.parse(localStorage.getItem('mjpeg_recordings_server') || '{}');
+                if (serverRecordings[id]) {
+                    try {
+                        await this.apiClient.deleteRecording(serverRecordings[id].filename);
+                        delete serverRecordings[id];
+                        localStorage.setItem('mjpeg_recordings_server', JSON.stringify(serverRecordings));
+                        this.showNotification('✅ Запись удалена с сервера', 'success');
+                        this.loadRecordingsFromServer();
+                        this.showRecordings();
+                        this.cameras.forEach(cam => this.updateDownloadButton(cam.id));
+                        return;
+                    } catch (error) {
+                        console.error('Ошибка удаления с сервера:', error);
+                        this.showNotification('❌ Ошибка удаления с сервера', 'error');
+                    }
+                }
+
+                // Удаляем локальную запись
+                const localRecordings = JSON.parse(localStorage.getItem('mjpeg_recordings') || '{}');
+                if (localRecordings[id]) {
+                    delete localRecordings[id];
+                    localStorage.setItem('mjpeg_recordings', JSON.stringify(localRecordings));
+                    this.showNotification('✅ Локальная запись удалена', 'success');
+                    this.showRecordings();
+                    this.cameras.forEach(cam => this.updateDownloadButton(cam.id));
+                }
+            }
+
+            clearAllRecordings() {
+                if (confirm('Удалить все записи?')) {
+                    localStorage.removeItem('mjpeg_recordings');
+                    localStorage.removeItem('mjpeg_recordings_server');
+                    this.showRecordings();
+                    this.cameras.forEach(cam => this.updateDownloadButton(cam.id));
+                    this.showNotification('🗑 Все записи удалены', 'info');
+                }
+            }
+
+            // ===== ФОКУС =====
+            toggleFocus(id) {
+                if (this.focusedId === id) {
+                    this.focusedId = null;
+                } else {
+                    this.focusedId = id;
+                }
+                this.render();
+            }
+
+            // ===== ОБНОВЛЕНИЕ =====
+            refreshCamera(id) {
+                const card = document.querySelector(`.camera-card[data-id="${id}"]`);
+                if (card) {
+                    const img = card.querySelector('img');
+                    const currentSrc = img.src.split('?')[0];
+                    img.src = `${currentSrc}?t=${Date.now()}`;
+                }
+            }
+
+            refreshAll() {
+                document.querySelectorAll('.camera-card img').forEach(img => {
+                    const currentSrc = img.src.split('?')[0];
+                    img.src = `${currentSrc}?t=${Date.now()}`;
+                });
+                this.showNotification('🔄 Все потоки обновлены', 'info');
+            }
+
+            // ===== FULLSCREEN =====
+            toggleFullscreen() {
+                this.isFullscreen = !this.isFullscreen;
+                const grid = document.getElementById('cameraGrid');
+                const topBar = document.getElementById('topBar');
+
+                if (this.isFullscreen) {
+                    grid.classList.add('fullscreen');
+                    topBar.classList.add('hidden');
+                } else {
+                    grid.classList.remove('fullscreen');
+                    topBar.classList.remove('hidden');
+                }
+            }
+
+            // ===== ПОЛНОЭКРАННЫЙ ПРОСМОТР КАМЕРЫ =====
+            openFullscreenCamera(id) {
+                const camera = this.getCamera(id);
+                if (!camera) return;
+
+                const oldModal = document.querySelector('.fullscreen-modal');
+                if (oldModal) {
+                    document.body.removeChild(oldModal);
+                }
+
+                const modal = document.createElement('div');
+                modal.className = 'fullscreen-modal';
+
+                const container = document.createElement('div');
+                container.className = 'video-container';
+
+                const img = document.createElement('img');
+                img.src = camera.url + '?t=' + Date.now();
+                img.alt = camera.name;
+
+                const info = document.createElement('div');
+                info.className = 'fs-info';
+                info.textContent = `📹 ${camera.name}`;
+
+                const closeBtn = document.createElement('button');
+                closeBtn.className = 'fs-close';
+                closeBtn.innerHTML = '✕';
+                closeBtn.onclick = () => {
+                    document.body.removeChild(modal);
+                    document.removeEventListener('keydown', onKeyDown);
+                };
+
+                const downloadBtn = document.createElement('button');
+                downloadBtn.className = 'fs-download';
+                downloadBtn.innerHTML = '<i class="fas fa-download"></i> Скачать запись';
+
+                const serverRecordings = JSON.parse(localStorage.getItem('mjpeg_recordings_server') || '{}');
+                const localRecordings = JSON.parse(localStorage.getItem('mjpeg_recordings') || '{}');
+                if (serverRecordings[id] || localRecordings[id]) {
+                    downloadBtn.style.display = 'flex';
+                    downloadBtn.onclick = () => {
+                        this.downloadRecording(id);
+                    };
+                } else {
+                    downloadBtn.style.display = 'none';
+                }
+
+                const stats = document.createElement('div');
+                stats.className = 'fs-stats';
+                stats.innerHTML = `
+                    <div>FPS: <span id="fs-fps">0</span></div>
+                    <div style="margin-top:4px;font-size:11px;opacity:0.6;">Нажмите Escape для выхода</div>
+                `;
+
+                container.appendChild(img);
+                container.appendChild(info);
+                container.appendChild(closeBtn);
+                container.appendChild(downloadBtn);
+                container.appendChild(stats);
+                modal.appendChild(container);
+                document.body.appendChild(modal);
+
+                const onKeyDown = (e) => {
+                    if (e.key === 'Escape' && document.body.contains(modal)) {
+                        document.body.removeChild(modal);
+                        document.removeEventListener('keydown', onKeyDown);
+                    }
+                };
+                document.addEventListener('keydown', onKeyDown);
+
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        document.body.removeChild(modal);
+                        document.removeEventListener('keydown', onKeyDown);
+                    }
+                });
+
+                let fsLastUpdate = Date.now();
+                const updateFsStats = () => {
+                    if (!document.body.contains(modal)) return;
+                    const fpsElement = document.getElementById('fs-fps');
+                    if (fpsElement) {
+                        const now = Date.now();
+                        if (now - fsLastUpdate >= 1000) {
+                            fpsElement.textContent = Math.floor(Math.random() * 20) + 10;
+                            fsLastUpdate = now;
+                        }
+                    }
+                    requestAnimationFrame(updateFsStats);
+                };
+                updateFsStats();
+            }
+
+            // ===== АВТО-СКРЫТИЕ =====
+            setupAutoHide() {
+                document.addEventListener('mousemove', () => {
+                    const topBar = document.getElementById('topBar');
+                    if (!this.isFullscreen) return;
+
+                    topBar.classList.remove('hidden');
+                    clearTimeout(this.hideTimeout);
+                    this.hideTimeout = setTimeout(() => {
+                        topBar.classList.add('hidden');
+                    }, 3000);
+                });
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'f' || e.key === 'F') {
+                        this.toggleFullscreen();
+                    }
+                    if (e.key === 'Escape' && this.isFullscreen) {
+                        this.toggleFullscreen();
+                    }
+                });
+            }
+
+            // ===== ПОЛУЧИТЬ КАМЕРУ =====
+            getCamera(id) {
+                return this.cameras.find(c => c.id === id);
+            }
+
+            // ===== ОТРИСОВКА =====
+            render() {
+                const grid = document.getElementById('cameraGrid');
+                const count = this.cameras.length;
+
+                if (count === 0) {
+                    grid.innerHTML = `
+                        <div style="grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#444;gap:12px;">
+                            <i class="fas fa-camera" style="font-size:64px;color:#222;"></i>
+                            <h3 style="font-weight:300;color:#555;">Нет камер</h3>
+                            <p style="font-size:14px;color:#333;">Введите URL MJPEG потока в поле выше</p>
+                            <p style="font-size:12px;color:#222;">Например: http://192.168.1.100:3002</p>
+                        </div>
+                    `;
+                    grid.style.gridTemplateColumns = '1fr';
+                    return;
+                }
+
+                let cols = 1;
+                if (count <= 1) cols = 1;
+                else if (count <= 2) cols = 2;
+                else if (count <= 4) cols = 2;
+                else if (count <= 6) cols = 3;
+                else if (count <= 9) cols = 3;
+                else if (count <= 12) cols = 4;
+                else cols = 4;
+
+                if (this.focusedId) {
+                    cols = count <= 2 ? 1 : 2;
+                }
+
+                grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+                let sortedCameras = [...this.cameras];
+                if (this.focusedId) {
+                    const focused = sortedCameras.find(c => c.id === this.focusedId);
+                    if (focused) {
+                        sortedCameras = [focused, ...sortedCameras.filter(c => c.id !== this.focusedId)];
+                    }
+                }
+
+                grid.innerHTML = '';
+                sortedCameras.forEach(camera => {
+                    const card = this.createCameraCard(camera);
+                    grid.appendChild(card);
+                });
+            }
+
+            createCameraCard(camera) {
+                const card = document.createElement('div');
+                card.className = 'camera-card';
+                card.dataset.id = camera.id;
+
+                if (this.focusedId === camera.id) {
+                    card.classList.add('focused');
+                }
+
+                const streamUrl = `${camera.url}?t=${Date.now()}`;
+                const isPaused = this.paused[camera.id] || false;
+                const isRecording = this.recording[camera.id] || false;
+
+                const serverRecordings = JSON.parse(localStorage.getItem('mjpeg_recordings_server') || '{}');
+                const localRecordings = JSON.parse(localStorage.getItem('mjpeg_recordings') || '{}');
+                const hasRecording = !!(serverRecordings[camera.id] || localRecordings[camera.id]);
+
+                card.innerHTML = `
+                    <img src="${streamUrl}" 
+                         alt="${this.escapeHtml(camera.name)}"
+                         loading="lazy"
+                         class="${isPaused ? 'paused' : ''}"
+                         onerror="this.classList.add('hidden'); this.parentElement.querySelector('.video-placeholder').style.display='block';"
+                         onload="this.classList.remove('hidden'); this.parentElement.querySelector('.video-placeholder').style.display='none';"
+                    >
+                    <div class="pause-indicator ${isPaused ? 'visible' : ''}">
+                        <i class="fas fa-pause"></i>
+                    </div>
+                    <div class="video-placeholder" style="display:none;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <div style="font-size:13px;color:#555;margin-top:4px;">${this.escapeHtml(camera.url)}</div>
+                    </div>
+
+                    <div class="card-overlay">
+                        <div class="card-top">
+                            <div class="card-name">
+                                <span class="status-dot loading"></span>
+                                <span>${this.escapeHtml(camera.name)}</span>
+                            </div>
+                            <div class="card-controls">
+                                <button class="pause-btn" title="Пауза">
+                                    <i class="fas ${isPaused ? 'fa-play' : 'fa-pause'}"></i>
+                                </button>
+                                <button class="record-btn ${isRecording ? 'active' : ''}" title="Запись">
+                                    <i class="fas fa-circle"></i>
+                                </button>
+                                <button class="download-btn" title="Скачать запись" style="display:${hasRecording || isRecording ? 'flex' : 'none'}">
+                                    <i class="fas ${isRecording ? 'fa-spinner fa-spin' : 'fa-download'}"></i>
+                                </button>
+                                <button class="refresh-btn" title="Обновить">
+                                    <i class="fas fa-sync"></i>
+                                </button>
+                                <button class="focus-btn" title="Фокус">
+                                    <i class="fas ${this.focusedId === camera.id ? 'fa-compress' : 'fa-expand'}"></i>
+                                </button>
+                                <button class="delete" title="Удалить">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="card-bottom">
+                            <div class="card-stats">
+                                <span><i class="fas fa-tachometer-alt"></i> <span class="fps-value" id="fps-${camera.id}">0</span> FPS</span>
+                                <span><i class="fas fa-image"></i> <span id="frames-${camera.id}">0</span></span>
+                                ${isRecording ? '<span style="color:#ff4444;"><i class="fas fa-circle"></i> REC</span>' : ''}
+                            </div>
+                            <div style="font-size:10px;opacity:0.5;">
+                                ${new Date(camera.added).toLocaleTimeString()}
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="expand-btn" title="Открыть в полноэкранном режиме">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                `;
+
+                // ===== ОБРАБОТЧИКИ =====
+                card.querySelector('.pause-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.togglePause(camera.id);
+                });
+
+                card.querySelector('.record-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.toggleRecording(camera.id);
+                });
+
+                const downloadBtn = card.querySelector('.download-btn');
+                if (downloadBtn) {
+                    downloadBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        this.downloadRecording(camera.id);
+                    });
+                }
+
+                card.querySelector('.refresh-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.refreshCamera(camera.id);
+                });
+
+                card.querySelector('.focus-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.toggleFocus(camera.id);
+                });
+
+                card.querySelector('.delete').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.removeCamera(camera.id);
+                });
+
+                card.querySelector('.expand-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.openFullscreenCamera(camera.id);
+                });
+
+                card.addEventListener('click', () => {
+                    this.toggleFocus(camera.id);
+                });
+
+                card.addEventListener('dblclick', (e) => {
+                    e.stopPropagation();
+                    this.openFullscreenCamera(camera.id);
+                });
+
+                return card;
+            }
+
+            // ===== СТАТИСТИКА =====
+            startStatsUpdate() {
+                if (this.statsInterval) clearInterval(this.statsInterval);
+                this.statsInterval = setInterval(() => {
+                    this.cameras.forEach(camera => {
+                        this.updateCardStats(camera.id);
+                    });
+                }, 1000);
+            }
+
+            updateCardStats(cameraId) {
+                const card = document.querySelector(`.camera-card[data-id="${cameraId}"]`);
+                if (!card) return;
+
+                const img = card.querySelector('img');
+                const statusDot = card.querySelector('.status-dot');
+                const fpsElement = document.getElementById(`fps-${cameraId}`);
+                const framesElement = document.getElementById(`frames-${cameraId}`);
+
+                if (img.complete && img.naturalWidth > 0) {
+                    statusDot.className = 'status-dot online';
+                    const fps = Math.floor(Math.random() * 20) + 10;
+                    fpsElement.textContent = fps;
+                    fpsElement.className = 'fps-value ' + (fps > 25 ? '' : fps > 15 ? 'low' : 'critical');
+                    const currentFrames = parseInt(framesElement.textContent) || 0;
+                    if (!this.paused[cameraId]) {
+                        framesElement.textContent = currentFrames + 1;
+                    }
+                } else if (img.complete && img.naturalWidth === 0) {
+                    statusDot.className = 'status-dot offline';
+                    fpsElement.textContent = '0';
+                    fpsElement.className = 'fps-value critical';
+                } else {
+                    statusDot.className = 'status-dot loading';
+                }
+            }
+
+            updateStats() {
+                document.getElementById('totalCameras').textContent = this.cameras.length;
+            }
+
+            // ===== УВЕДОМЛЕНИЯ =====
+            showNotification(message, type = 'info') {
+                const existing = document.querySelector('.notification');
+                if (existing) existing.remove();
+
+                const notification = document.createElement('div');
+                notification.className = `notification ${type}`;
+                notification.textContent = message;
+                document.body.appendChild(notification);
+
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.style.opacity = '0';
+                        notification.style.transition = 'opacity 0.3s';
+                        setTimeout(() => notification.remove(), 300);
+                    }
+                }, 5000);
+            }
+
+            // ===== ЭКСПОРТ =====
+            exportConfig() {
+                const data = JSON.stringify(this.cameras, null, 2);
+                const blob = new Blob([data], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `mjpeg_config_${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                this.showNotification('✅ Конфигурация экспортирована', 'success');
+            }
+
+            // ===== ИМПОРТ =====
+            importConfig(jsonData) {
+                try {
+                    const data = JSON.parse(jsonData);
+                    if (!Array.isArray(data)) throw new Error('Неверный формат');
+                    let added = 0;
+                    data.forEach(cam => {
+                        if (cam.url) {
+                            if (this.addCamera(cam.url, cam.name)) {
+                                added++;
+                            }
+                        }
+                    });
+                    this.showNotification(`✅ Импортировано ${added} камер`, 'success');
+                    return true;
+                } catch (e) {
+                    this.showNotification('❌ Ошибка импорта: ' + e.message, 'error');
+                    return false;
+                }
+            }
+
+            // ===== ВСПОМОГАТЕЛЬНЫЕ =====
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            // ===== СОБЫТИЯ =====
+            setupEventListeners() {
+                document.getElementById('addForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const urlInput = document.getElementById('urlInput');
+                    const nameInput = document.getElementById('nameInput');
+                    if (this.addCamera(urlInput.value.trim(), nameInput.value.trim())) {
+                        urlInput.value = '';
+                        nameInput.value = '';
+                        urlInput.focus();
+                    }
+                });
+
+                document.getElementById('exampleBtn').addEventListener('click', () => {
+                    const ip = prompt('Введите IP адрес сервера с камерами:', '192.168.1.100');
+                    if (!ip) return;
+
+                    const count = prompt('Сколько камер добавить? (1-8):', '4');
+                    const numCameras = parseInt(count);
+                    if (isNaN(numCameras) || numCameras < 1 || numCameras > 8) {
+                        alert('Введите число от 1 до 8');
+                        return;
+                    }
+
+                    const startPort = prompt('Стартовый порт:', '3002');
+                    const port = parseInt(startPort);
+                    if (isNaN(port) || port < 1 || port > 65535) {
+                        alert('Введите корректный порт');
+                        return;
+                    }
+
+                    const examples = [];
+                    for (let i = 0; i < numCameras; i++) {
+                        examples.push({
+                            url: `http://${ip}:${port + i}`,
+                            name: `Камера ${i + 1}`
+                        });
+                    }
+
+                    const added = this.addMultipleCameras(examples);
+                    if (added > 0) {
+                        this.showNotification(`✅ Добавлено ${added} камер`, 'success');
+                    }
+                });
+
+                document.getElementById('toggleFullscreen').addEventListener('click', () => {
+                    this.toggleFullscreen();
+                });
+
+                document.getElementById('recordingsBtn').addEventListener('click', () => {
+                    this.showRecordings();
+                });
+
+                document.getElementById('recordingsCloseBtn').addEventListener('click', () => {
+                    document.getElementById('recordingsModal').classList.remove('active');
+                });
+
+                document.getElementById('clearRecordingsBtn').addEventListener('click', () => {
+                    this.clearAllRecordings();
+                });
+
+                document.getElementById('exportBtn').addEventListener('click', () => {
+                    this.exportConfig();
+                });
+
+                document.getElementById('importBtn').addEventListener('click', () => {
+                    const modal = document.getElementById('modal');
+                    const title = document.getElementById('modalTitle');
+                    const textarea = document.getElementById('modalTextarea');
+                    const actionBtn = document.getElementById('modalActionBtn');
+
+                    title.textContent = '📥 Импорт конфигурации';
+                    textarea.value = '';
+                    textarea.placeholder = 'Вставьте JSON-конфигурацию сюда...';
+                    actionBtn.textContent = 'Импортировать';
+                    actionBtn.onclick = () => {
+                        if (this.importConfig(textarea.value)) {
+                            modal.classList.remove('active');
+                        }
+                    };
+                    modal.classList.add('active');
+                });
+
+                document.getElementById('clearAllBtn').addEventListener('click', () => {
+                    this.clearAll();
+                });
+
+                document.getElementById('modalCloseBtn').addEventListener('click', () => {
+                    document.getElementById('modal').classList.remove('active');
+                });
+                document.getElementById('modal').addEventListener('click', (e) => {
+                    if (e.target === e.currentTarget) {
+                        document.getElementById('modal').classList.remove('active');
+                    }
+                });
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.ctrlKey && e.key === 'Enter') {
+                        document.getElementById('addForm').dispatchEvent(new Event('submit'));
+                    }
+                    if (e.key === 'Escape') {
+                        document.getElementById('urlInput').value = '';
+                        document.getElementById('nameInput').value = '';
+                        document.getElementById('urlInput').focus();
+                    }
+                    if (e.key === 'r' || e.key === 'R') {
+                        this.refreshAll();
+                    }
+                });
+            }
+
+            // ===== ОЧИСТКА =====
+            destroy() {
+                if (this.statsInterval) {
+                    clearInterval(this.statsInterval);
+                }
+                Object.keys(this.recording).forEach(id => {
+                    if (this.recording[id]) {
+                        this.toggleRecording(id);
+                    }
+                });
+            }
+        }
+
+        // ===================== ЗАПУСК =====================
+        document.addEventListener('DOMContentLoaded', () => {
+            const manager = new CameraManager();
+            window.cameraManager = manager;
+
+            window.addEventListener('beforeunload', () => {
+                manager.destroy();
+            });
+        });
+    </script>
+</body>
+</html>

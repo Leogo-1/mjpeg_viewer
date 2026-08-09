@@ -1,0 +1,21 @@
+services:
+  mjpeg-backend:
+    build: .
+    container_name: mjpeg-recorder-backend
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - RECORDINGS_DIR=/app/data/recordings
+      - MAX_FILE_SIZE=500000000
+      - ALLOWED_ORIGINS=*
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

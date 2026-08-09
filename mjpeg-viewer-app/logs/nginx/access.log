@@ -1,0 +1,7 @@
+192.168.2.3 - - [04/Aug/2026:14:39:16 +0000] "GET / HTTP/1.1" 200 80880 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 YaBrowser/26.6.0.0 Safari/537.36"
+192.168.2.3 - - [04/Aug/2026:14:39:23 +0000] "GET / HTTP/1.1" 200 80880 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 YaBrowser/26.6.0.0 Safari/537.36"
+192.168.2.3 - - [04/Aug/2026:14:39:24 +0000] "GET /favicon.ico HTTP/1.1" 404 80880 "http://192.168.2.1:3002/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 YaBrowser/26.6.0.0 Safari/537.36"
+172.21.0.1 - - [04/Aug/2026:14:39:32 +0000] "GET /nginx_status HTTP/1.1" 200 80880 "-" "Netdata go.d.plugin/v2.10.0-1001-nightly"
+192.168.2.3 - - [04/Aug/2026:14:40:08 +0000] "GET / HTTP/1.1" 304 0 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 YaBrowser/26.6.0.0 Safari/537.36"
+192.168.2.1 - - [04/Aug/2026:14:46:25 +0000] "GET /api/health HTTP/1.1" 200 111 "-" "curl/8.5.0"
+192.168.2.3 - - [04/Aug/2026:14:48:58 +0000] "GET /favicon.ico HTTP/1.1" 404 80880 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 YaBrowser/26.6.0.0 Safari/537.36"
